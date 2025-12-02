@@ -1,4 +1,3 @@
-import { log } from "node:console";
 import { readFileSync } from "node:fs";
 
 const EXPECTED_TEST = 4174379265;

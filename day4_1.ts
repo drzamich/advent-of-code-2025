@@ -6,6 +6,4 @@ const solve = (data: string) => {
   return sum;
 };
 
-const DAY = 4;
-
-doTask(DAY, solve);
+doTask(4, solve);

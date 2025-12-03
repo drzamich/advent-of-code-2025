@@ -1,14 +1,14 @@
+//@ts-ignore
 import { readFileSync } from "node:fs";
 
-export const doTask = (
-  dayNumber,
-  useSmallTest,
-  bigTestExpect,
-  smallTestExpect,
-  solve
-) => {
-  const smallTestData = readFileSync(`test${dayNumber}_small.txt`, "utf8");
-  const bigTestData = readFileSync(`test${dayNumber}.txt`, "utf8");
+export const doTask = (dayNumber: number, solve: (data: string) => number) => {
+  const smallTestFile = readFileSync(`test${dayNumber}_small.txt`, "utf8");
+  const bigTestFile = readFileSync(`test${dayNumber}.txt`, "utf8");
+  const [bigTestData, bigTestExpecString] = bigTestFile.split("\n\n");
+  const [smallTestData, smallTestExpectString] = smallTestFile.split("\n\n");
+  const bigTestExpect = Number(bigTestExpecString);
+  const smallTestExpect = Number(smallTestExpectString);
+  const useSmallTest = smallTestData && smallTestExpect;
   let testData = useSmallTest ? smallTestData : bigTestData;
   const expect = useSmallTest ? smallTestExpect : bigTestExpect;
 

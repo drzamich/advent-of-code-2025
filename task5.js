@@ -2,41 +2,27 @@ import { readFileSync } from "node:fs";
 
 const EXPECTED_TEST = 3121910778619;
 
-const DIGITS = 12;
-
-const calc = (bank, digs) => {
-  if (bank.length === 1) {
-    return bank[0];
+const calc = (bank) => {
+  const split = bank.split("").map(Number);
+  const sorted = split.toSorted((a, b) => b - a);
+  const max = sorted[0];
+  const sec = sorted[1];
+  const index = split.findIndex((x) => x === max);
+  if (index === split.length - 1) {
+    return Number(`${sec}${max}`);
   }
-  if (digs === 1) {
-    return Math.max(...bank);
-  }
-  const cut = bank.slice(0, -1 * digs + 1);
-  const max = Math.max(...cut);
-
-  const cands = [];
-  const maxIndexes = cut
-    .map((x, index) => (x !== max ? "" : index))
-    .filter((x) => typeof x === "number");
-  console.log(maxIndexes);
-  for (const maxIndex of maxIndexes) {
-    const restArr = bank.slice(maxIndex + 1);
-    const rest = calc(restArr, digs - 1);
-    const prob = Number(`${max}${rest}`);
-    cands.push(prob);
-  }
-  const yes = Math.max(...cands);
-  return yes;
+  const rest = split.slice(index + 1);
+  const sec2 = Math.max(...rest);
+  return Number(`${max}${sec2}`);
 };
 
 const solve = (data) => {
   let sum = 0;
   const banks = data.split("\n");
   for (const bank of banks) {
-    const split = bank.split("").map(Number);
-    const jol = calc(split, DIGITS);
-    // console.log(jol);
-    sum += Number(jol);
+    const jol = calc(bank);
+    console.log(jol);
+    sum += jol;
   }
   // CODE HERE
 

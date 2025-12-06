@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 export const doTask = (
   dayNumber: number,
   solve: (data: string) => number,
-  answerSplit = "\n\n"
+  answerSplit = "\n\n",
+  wrongs?: number[] = []
 ) => {
   const smallTestFile = readFileSync(`test${dayNumber}_small.txt`, "utf8");
   const bigTestFile = readFileSync(`test${dayNumber}.txt`, "utf8");
@@ -40,9 +41,15 @@ export const doTask = (
     }
   }
 
-  console.log("Final answer:");
   const start = Date.now();
   const prodData = readFileSync(`input${dayNumber}.txt`, "utf8");
-  console.log(solve(prodData));
-  console.log("time: ", Date.now() - start, " ms");
+  const prodRes = solve(prodData);
+  if (wrongs.includes(prodRes)) {
+    console.log("Tests passed but prod result is wrong");
+    console.log(prodRes);
+  } else {
+    console.log("New prod result!");
+    console.log(prodRes);
+    console.log("time: ", Date.now() - start, " ms");
+  }
 };

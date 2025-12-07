@@ -2,40 +2,49 @@ import { doTask } from "./doTask.js";
 
 const START = "S";
 const SPLIT = "^";
-const BEAM = "|";
 
-const process = (startIndex: number, rows: string[][]): number => {
-  let beams = Array(rows[0].length).fill("");
+const cache = {};
 
-  let sum = 0;
-  rows.forEach((row, rowIndex) => {
-    let nextBeams = [...beams];
-    row.forEach((el, colIndex) => {
-      if (
-        (el === SPLIT && beams[colIndex]) === BEAM ||
-        (colIndex === startIndex && rowIndex === 0)
-      ) {
-        sum++;
-        nextBeams[colIndex] = "";
-        if (colIndex > 0) {
-          nextBeams[colIndex - 1] = BEAM;
-        }
-        if (colIndex < row.length - 1) {
-          nextBeams[colIndex + 1] = BEAM;
-        }
+const process = (startIndex: number, rows: string[][], rowIndex): number => {
+  const curRow = rows[0];
+  console.log(rowIndex, startIndex);
+
+  const nextRows = rows.slice(1);
+  if (nextRows.length === 0) {
+    return 1;
+  }
+
+  const id = `${startIndex}-${rowIndex}`;
+
+  if (cache[id]) {
+    return cache[id];
+  }
+
+  for (let col = 0; col < curRow.length; col++) {
+    const el = curRow[col];
+    if (col === startIndex) {
+      if (el === SPLIT) {
+        const res =
+          process(col - 1, nextRows, rowIndex + 1) +
+          process(col + 1, nextRows, rowIndex + 1);
+        cache[id] = res;
+        return res;
+      } else {
+        const res = process(col, nextRows, rowIndex + 1);
+        cache[id] = res;
+        return res;
       }
-    });
-    beams = [...nextBeams];
-  });
+    }
+  }
 
-  return sum;
+  return 0;
 };
 
 const solve = (data: string) => {
   const rows = data.split("\n").map((row) => row.split(""));
   const startIndex = rows[0].findIndex((el) => el === START);
 
-  return process(startIndex, rows.slice(1));
+  return process(startIndex, rows.slice(1), 1);
 };
 
 const wrongs = [];

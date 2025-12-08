@@ -1,17 +1,20 @@
 //@ts-ignore
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 
 export const doTask = (
   dayNumber: number,
   solve: (data: string) => number,
   answerSplit = "\n\n",
-  wrongs?: number[] = []
+  wrongs: number[] = []
 ) => {
-  const smallTestFile = readFileSync(`test${dayNumber}_small.txt`, "utf8");
+  let smallTestFile = "";
+  if (existsSync(`test${dayNumber}_small.txt`)) {
+    smallTestFile = readFileSync(`test${dayNumber}_small.txt`, "utf8");
+  }
   const bigTestFile = readFileSync(`test${dayNumber}.txt`, "utf8");
   const [bigTestData, bigTestExpecString] = bigTestFile.split(answerSplit);
   const [smallTestData, smallTestExpectString] =
-    smallTestFile.split(answerSplit);
+    smallTestFile?.split(answerSplit);
   const bigTestExpect = Number(bigTestExpecString);
   const smallTestExpect = Number(smallTestExpectString);
   const useSmallTest = smallTestData && smallTestExpect;

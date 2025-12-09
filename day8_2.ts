@@ -1,4 +1,4 @@
-import { doTask } from "./doTask.js";
+import { doTask } from "./doTask_day8";
 
 type Position = [number, number, number];
 

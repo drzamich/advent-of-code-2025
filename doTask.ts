@@ -1,13 +1,9 @@
 //@ts-ignore
 import { readFileSync, existsSync } from "node:fs";
 
-const CONNECTIONS_PROD = 1000;
-const CONNECTIONS_TEST_SMALL = 10;
-const CONNECTIONS_TEST_BIG = 10;
-
 export const doTask = (
   dayNumber: number,
-  solve: (data: string, coon: number) => number,
+  solve: (data: string) => number,
   answerSplit = "\n\n",
   wrongs: number[] = []
 ) => {
@@ -25,11 +21,8 @@ export const doTask = (
   const useSmallTest = smallTestData && smallTestExpect;
   let testData = useSmallTest ? smallTestData : bigTestData;
   const expect = useSmallTest ? smallTestExpect : bigTestExpect;
-  const connerctions = useSmallTest
-    ? CONNECTIONS_TEST_SMALL
-    : CONNECTIONS_TEST_BIG;
 
-  const testResult = solve(testData, connerctions);
+  const testResult = solve(testData);
   const solvedTest = expect === testResult;
   if (solvedTest) {
     console.log(`${useSmallTest ? "Small" : "Big"} test correct!`);
@@ -40,7 +33,7 @@ export const doTask = (
     return;
   }
   if (solvedTest && useSmallTest) {
-    const bigTestResult = solve(bigTestData, connerctions);
+    const bigTestResult = solve(bigTestData);
     const solved = bigTestExpect === bigTestResult;
     if (solved) {
       console.log("Big test correct!");
@@ -54,7 +47,7 @@ export const doTask = (
 
   const start = Date.now();
   const prodData = readFileSync(`input${dayNumber}.txt`, "utf8");
-  const prodRes = solve(prodData, CONNECTIONS_PROD);
+  const prodRes = solve(prodData);
   if (wrongs.includes(prodRes)) {
     console.log("Tests passed but prod result is wrong");
     console.log(prodRes);

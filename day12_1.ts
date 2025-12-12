@@ -3,6 +3,8 @@ import { doTask } from "./doTask";
 type Shape = number[][];
 type Region = number[][];
 
+const SHAPE_EDGE = 3;
+
 const buildRegion = (width: number, height: number): number[][] => {
   return Array(height)
     .fill(0)
@@ -63,13 +65,23 @@ const inserted = insertShapeIntoRegion({
 const solve = (data: string) => {
   const [regions, ...allShapes] = data.split("\n\n").reverse();
 
+  const shapesSizes: Record<number, number> = {};
+
   const shapes = allShapes.reduce((acc, cur) => {
     const rows = cur.split("\n");
-    const id = rows[0][0];
+    const id = Number(rows[0][0]);
 
-    const actShape = rows
-      .slice(1)
-      .map((el: string) => el.split("").map((e) => (e === "#" ? 1 : 0)));
+    shapesSizes[id] = 0;
+
+    const actShape = rows.slice(1).map((el: string) =>
+      el.split("").map((e) => {
+        if (e === "#") {
+          shapesSizes[id]++;
+          return 1;
+        }
+        return 0;
+      })
+    );
     return {
       ...acc,
       [id]: actShape,
@@ -78,10 +90,26 @@ const solve = (data: string) => {
 
   const doesFitInRegion = (
     width: number,
-    length: number,
+    height: number,
     shapeList: number[]
   ) => {
-    return false;
+    const regionSize = width * height;
+    const combinedShapeSize = shapeList.reduce((acc, shapeCount, shapeId) => {
+      const size = shapesSizes[shapeId];
+      const allTogether = shapeCount * size;
+      return (acc += allTogether);
+    }, 0);
+    const shapeCount = shapeList.reduce((acc, cur) => acc + cur, 0);
+    const wholeRows = Math.floor(height / SHAPE_EDGE);
+    const slotsInRow = Math.floor(width / SHAPE_EDGE);
+    const slots = wholeRows * slotsInRow;
+    const hasPlaceForAll = shapeCount <= slots;
+    if (hasPlaceForAll) {
+      return true;
+    }
+    if (combinedShapeSize > regionSize) {
+      return false;
+    }
   };
 
   return regions.split("\n").reduce((acc, region) => {

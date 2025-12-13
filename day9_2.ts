@@ -1,18 +1,165 @@
 import { doTask } from "./doTask";
+import { writeFile } from "node:fs";
+import { Buffer } from "node:buffer";
 
-const getSize = (x1, x2, y1, y2) => {
+const getSize = (x1: number, x2: number, y1: number, y2: number): number => {
   return (Math.abs(x1 - x2) + 1) * (Math.abs(y1 - y2) + 1);
 };
 
 type Point = [number, number];
-type Line = [Point, Point];
+type Plane = number[][];
+
+const compressPoints = (points: Point[]) => {
+  const xs = new Set<number>();
+  const ys = new Set<number>();
+
+  for (const [x, y] of points) {
+    xs.add(x);
+    ys.add(y);
+  }
+
+  const originalToNewMapX: Record<number, number> = {};
+  const originalToNewMapY: Record<number, number> = {};
+  const sortedX = [...xs].sort((a, b) => a - b);
+  const sortedY = [...ys].sort((a, b) => a - b);
+
+  const minX = sortedX[0];
+  const minY = sortedY[0];
+
+  const diffsX: number[] = [0];
+  const diffsY: number[] = [0];
+
+  for (let i = 0; i < sortedX.length - 1; i++) {
+    const diff = sortedX[i + 1] - sortedX[i] - 1;
+    diffsX.push(diff);
+  }
+
+  for (let i = 0; i < sortedY.length - 1; i++) {
+    diffsY.push(sortedY[i + 1] - sortedY[i] - 1);
+  }
+
+  const compressedPoints = points.reduce((acc, cur, index): Point[] => {
+    const [x, y] = cur;
+    const xIndex = sortedX.findIndex((e) => x === e);
+    const yIndex = sortedY.findIndex((e) => e === y);
+
+    const totalDiffX =
+      minX + diffsX.slice(0, xIndex + 1).reduce((acc, cur) => acc + cur, 0);
+
+    const totalDiffY =
+      minY + diffsY.slice(0, yIndex + 1).reduce((acc, cur) => acc + cur, 0);
+
+    const finalX = x - totalDiffX;
+    const finalY = y - totalDiffY;
+
+    originalToNewMapX[x] = finalX;
+    originalToNewMapY[y] = finalY;
+
+    return [...acc, [finalX, finalY]];
+  }, []);
+
+  return { compressedPoints, originalToNewMapX, originalToNewMapY };
+};
+
+const generatePlane = (point: Point[]): Plane => {
+  const maxX = point.reduce((acc: number, cur: Point) => {
+    const [x, y] = cur;
+    return Math.max(acc, x);
+  }, 0);
+
+  const maxY = point.reduce((acc: number, cur: Point) => {
+    const [x, y] = cur;
+    return Math.max(acc, x);
+  }, 0);
+
+  const rows = maxY + 1;
+  const columns = maxX + 1;
+
+  return Array(rows)
+    .fill(0)
+    .map((e) => Array(columns).fill(0));
+};
+
+const fillPlane = (plane: Plane, points: Point[]) => {
+  const copy = structuredClone(plane);
+  const rows = plane.length;
+  const cols = plane[0].length;
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const hasCorner = points.some(([x1, y1]) => x1 === x && y1 === y);
+      if (hasCorner) {
+        copy[y][x] = 1;
+      }
+    }
+  }
+
+  // drawPlane(copy, "corners");
+
+  for (let i = 0; i < points.length; i++) {
+    const [x1, y1] = points[i];
+    const [x2, y2] = points[(i + 1) % points.length];
+
+    const isChangeX = y1 === y2;
+    if (isChangeX) {
+      for (let x = Math.min(x1, x2); x < Math.max(x1, x2); x++) {
+        copy[y1][x] = 1;
+      }
+    } else {
+      for (let y = Math.min(y1, y2); y < Math.max(y1, y2); y++) {
+        copy[y][x1] = 1;
+      }
+    }
+  }
+
+  // drawPlane(copy, "lines");
+
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const el = copy[y][x];
+      if (el) {
+        continue;
+      } else {
+        const row = copy[y];
+        const hasBorderOnLeft = row.some((el, index) => !!el && index < x);
+        const hasBorderOnRighgt = row.some((el, index) => !!el && index > x);
+        const isInBetweenOnX = hasBorderOnLeft && hasBorderOnRighgt;
+        if (isInBetweenOnX) {
+          copy[y][x] = 1;
+        }
+      }
+    }
+  }
+
+  // drawPlane(copy, "final");
+
+  return copy;
+};
+
+const drawPlane = (plane: Plane, name: string) => {
+  const string = plane
+    .map((row) => row.map((el) => (el === 1 ? "#" : ".")).join(""))
+    .join("\n");
+  const data = new Uint8Array(Buffer.from(string));
+  writeFile(`${name}.txt`, data, (err) => {
+    if (err) throw err;
+    console.log("The file has been saved!");
+  });
+};
 
 const solve = (data: string) => {
   const rows = data
     .split("\n")
     .map((row) => row.split(",").map(Number)) as Point[];
 
-  const sizeMap = {};
+  const { compressedPoints, originalToNewMapX, originalToNewMapY } =
+    compressPoints(rows);
+
+  const newPlane = generatePlane(compressedPoints);
+  const filledPlane = fillPlane(newPlane, compressedPoints);
+  console.log("filled plane");
+  console.log(filledPlane);
+
+  const sizeMap: Record<number, [Point, Point]> = {};
 
   for (let i = 0; i < rows.length; i++) {
     for (let j = i + 1; j < rows.length; j++) {
@@ -23,135 +170,19 @@ const solve = (data: string) => {
     }
   }
 
-  const biggestSizes = Object.keys(sizeMap).sort((a, b) => b - a);
-  console.log(sizeMap[30]);
-
-  let maxX = 0;
-  let maxY = 0;
-  let minX = 0;
-  let minY = 0;
-
-  const xMap: Record<number, number[]> = {};
-  const yMap: Record<number, number[]> = {};
-
-  for (const row of rows) {
-    const [x, y] = row;
-    minX = Math.min(x, minX);
-    maxX = Math.max(x, maxX);
-    minY = Math.min(y, minY);
-    maxY = Math.max(y, maxY);
-    if (xMap[x]) {
-      xMap[x].push(y);
-    } else {
-      xMap[x] = [y];
-    }
-    if (yMap[y]) {
-      yMap[y].push(x);
-    } else {
-      yMap[y] = [x];
-    }
-  }
-
-  const linesIntersect = (
-    [[x1, y1], [x2, y2]]: Line,
-    [[x3, y3], [x4, y4]]: Line
-  ) => {
-    if (x3 === x4) {
-      return x1 < x3 && x2 > x3 && y1 > y3 && y2 < y4;
-    } else {
-      return x1 > x3 && x1 < x4 && y1 < y3 && y2 > y3;
-    }
-  };
-
-  const doesLineItersectWithPolygon = (line) => {
-    for (let i = 0; i < rows.length; i++) {
-      const point1 = rows[i];
-      const point2 = rows[(i + 1) % rows.length];
-      console.log(point1, point2);
-
-      if (linesIntersect(line, [point1, point2])) {
-        console.log("line", line, "intersects with", [point1, point2]);
-        return true;
-      }
-    }
-  };
-
-  const isAnyPointInsidePolygon = (lowX, lowY, highX, highY) => {
-    for (const [x, y] of rows) {
-      const isInsideX = x > lowX && x < highX;
-      const isInsideY = x > lowY && y < highY;
-      if (isInsideX && isInsideY) {
-        return true;
-      }
-    }
-  };
-
-  const isOnTheEdge = (x, y) => {
-    const potX = xMap[x];
-    const isOnLineWithTwoPointsOnX =
-      potX && Math.min(...potX) <= y && Math.max(...potX) >= y;
-
-    const potY = yMap[y];
-    const isOnLineWithTwoPointsOnY =
-      potY && Math.min(...potY) <= x && Math.max(...potY) >= x;
-
-    return isOnLineWithTwoPointsOnX || isOnLineWithTwoPointsOnY;
-  };
-
-  const isInside = (x, y) => {
-    // console.log("check", x, y);
-
-    const diffs = [minX - x, maxX - x, minY - y, maxY - y];
-    const min = Math.min(...diffs);
-    const closestSide = ["left", "right", "bottom", "top"][
-      diffs.findIndex((val) => val === min)
-    ];
-    let intersections = 0;
-    if (closestSide === "left") {
-      for (let newX = x; newX >= minX; newX--) {
-        // console.log("going left. remaining: ", newX - minX);
-
-        if (isOnTheEdge(newX, y)) {
-          intersections++;
-        }
-      }
-    }
-    if (closestSide === "right") {
-      // console.log("going right");
-
-      for (let newX = x; newX <= maxX; newX++) {
-        if (isOnTheEdge(newX, y)) {
-          intersections++;
-        }
-      }
-    }
-    if (closestSide === "bottom") {
-      // console.log("going bottom");
-
-      for (let newY = y; newY >= minY; newY--) {
-        if (isOnTheEdge(newY, y)) {
-          intersections++;
-        }
-      }
-    }
-    if (closestSide === "top") {
-      // console.log("going top");
-
-      for (let newY = y; newY <= maxY; newY++) {
-        if (isOnTheEdge(newY, y)) {
-          intersections++;
-        }
-      }
-    }
-    const isInside = intersections % 2 === 1;
-    return isInside;
-  };
+  const biggestSizes: number[] = Object.keys(sizeMap)
+    .sort((a, b) => Number(b) - Number(a))
+    .map(Number);
 
   for (const size of biggestSizes) {
-    let abort = false;
     const [pointA, pointB] = sizeMap[size];
-    const [x1, y1] = pointA;
-    const [x2, y2] = pointB;
+    const [originalX1, originalY1] = pointA;
+    const [originalX2, originalY2] = pointB;
+
+    const x1 = originalToNewMapX[originalX1];
+    const x2 = originalToNewMapX[originalX2];
+    const y1 = originalToNewMapY[originalY1];
+    const y2 = originalToNewMapY[originalY2];
 
     if (x1 === x2 || y2 === y1) {
       return size;
@@ -161,91 +192,34 @@ const solve = (data: string) => {
       const highX = Math.max(x1, x2);
       const highY = Math.max(y1, y2);
 
-      const line1: Line = [
-        [lowX, lowY],
-        [lowX, highY],
-      ];
-      const line2: Line = [
-        [lowX, lowY],
-        [highX, lowY],
-      ];
-      const line3: Line = [
-        [highX, lowY],
-        [highX, highY],
-      ];
-      const line4: Line = [
-        [lowX, highY],
-        [highX, highY],
-      ];
-
-      if (isAnyPointInsidePolygon(lowX, lowY, highX, highY)) {
-        continue;
+      let abort = false;
+      for (let x = lowX; x <= highX; x++) {
+        if (abort) {
+          break;
+        }
+        for (let y = lowY; y <= highY; y++) {
+          if (!filledPlane[y][x]) {
+            abort = true;
+            break;
+          }
+        }
       }
 
-      if (doesLineItersectWithPolygon(line1)) {
-        continue;
-      }
-
-      if (doesLineItersectWithPolygon(line2)) {
-        continue;
-      }
-      if (doesLineItersectWithPolygon(line3)) {
-        continue;
-      }
-      if (doesLineItersectWithPolygon(line4)) {
+      if (abort) {
         continue;
       }
 
       return Number(size);
-
-      for (let x = lowX + 1; x < highX; x++) {
-        const bottomInside = isInside(x, lowY + 1);
-        if (!bottomInside) {
-          abort = true;
-          break;
-        }
-        const topInside = isInside(x, highY - 1);
-        if (!topInside) {
-          abort = true;
-          break;
-        }
-      }
-
-      // console.log("second part");
-
-      if (!abort) {
-        for (let y = lowY + 1; y < highY; y++) {
-          const leftInside = isInside(lowX + 1, y);
-          if (!leftInside) {
-            abort = true;
-            break;
-          }
-          // console.log("leftInside:", leftInside);
-
-          const rightInside = isInside(highX - 1, y);
-          if (!rightInside) {
-            abort = true;
-            break;
-          }
-        }
-      }
-
-      if (!abort) {
-        return Number(size);
-        console.log("valid for pair", pointA, pointB);
-        console.log("size: ", size);
-      } else {
-        console.log("invalid");
-      }
     }
   }
 
   return 0;
 };
 
-const wrongs = [4650823975, 4650952673];
+const wrongs = [4650823975, 4650952673, 15254584];
 
 // 4650823975 - too high
 // 4650952673 -- too high
+// 15254584 - too low
 
 doTask(9, solve, "\n\n", wrongs);

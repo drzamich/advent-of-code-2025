@@ -23,39 +23,15 @@ const compressPoints = (points: Point[]) => {
   const sortedX = [...xs].sort((a, b) => a - b);
   const sortedY = [...ys].sort((a, b) => a - b);
 
-  const minX = sortedX[0];
-  const minY = sortedY[0];
-
-  const diffsX: number[] = [0];
-  const diffsY: number[] = [0];
-
-  for (let i = 0; i < sortedX.length - 1; i++) {
-    const diff = sortedX[i + 1] - sortedX[i] - 1;
-    diffsX.push(diff);
-  }
-
-  for (let i = 0; i < sortedY.length - 1; i++) {
-    diffsY.push(sortedY[i + 1] - sortedY[i] - 1);
-  }
-
   const compressedPoints = points.reduce((acc, cur, index): Point[] => {
     const [x, y] = cur;
     const xIndex = sortedX.findIndex((e) => x === e);
-    const yIndex = sortedY.findIndex((e) => e === y);
+    const yIndex = sortedY.findIndex((e) => y === e);
 
-    const totalDiffX =
-      minX + diffsX.slice(0, xIndex + 1).reduce((acc, cur) => acc + cur, 0);
+    originalToNewMapX[x] = xIndex;
+    originalToNewMapY[y] = yIndex;
 
-    const totalDiffY =
-      minY + diffsY.slice(0, yIndex + 1).reduce((acc, cur) => acc + cur, 0);
-
-    const finalX = x - totalDiffX;
-    const finalY = y - totalDiffY;
-
-    originalToNewMapX[x] = finalX;
-    originalToNewMapY[y] = finalY;
-
-    return [...acc, [finalX, finalY]];
+    return [...acc, [xIndex, yIndex]];
   }, []);
 
   return { compressedPoints, originalToNewMapX, originalToNewMapY };
@@ -69,7 +45,7 @@ const generatePlane = (point: Point[]): Plane => {
 
   const maxY = point.reduce((acc: number, cur: Point) => {
     const [x, y] = cur;
-    return Math.max(acc, x);
+    return Math.max(acc, y);
   }, 0);
 
   const rows = maxY + 1;
@@ -156,8 +132,6 @@ const solve = (data: string) => {
 
   const newPlane = generatePlane(compressedPoints);
   const filledPlane = fillPlane(newPlane, compressedPoints);
-  console.log("filled plane");
-  console.log(filledPlane);
 
   const sizeMap: Record<number, [Point, Point]> = {};
 

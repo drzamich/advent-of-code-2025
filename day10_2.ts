@@ -64,13 +64,13 @@ const getMinimalChanges = (
   return steps;
 };
 
-async function solveLinearSystem(A, b) {
+async function solveLinearSystemWithOptimization(A, b) {
   console.count("solving...");
 
   const { Context } = await init();
-  const { Solver, Int } = new Context("main");
+  const { Int, Optimize } = new Context("main");
 
-  const solver = new Solver();
+  const solver = new Optimize();
 
   const numVars = A[0].length;
   const x = Array.from({ length: numVars }, (_, i) => Int.const(`x${i}`));
@@ -78,6 +78,9 @@ async function solveLinearSystem(A, b) {
   for (const v of x) {
     solver.add(v.ge(0));
   }
+
+  const sum = x.reduce((sum, v) => sum.add(v), Int.val(0));
+  solver.minimize(sum);
 
   // Add equations
   for (let i = 0; i < A.length; i++) {
@@ -140,7 +143,7 @@ const solve = async (data: string) => {
 
   for (let i = 0; i < equations.length; i++) {
     const cur = equations[i];
-    const solved = await solveLinearSystem(cur[0], cur[1]);
+    const solved = await solveLinearSystemWithOptimization(cur[0], cur[1]);
     const sum = solved?.reduce((acc, cur) => acc + cur, 0);
     s += sum;
   }

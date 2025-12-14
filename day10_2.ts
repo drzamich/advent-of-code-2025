@@ -1,4 +1,5 @@
 import { doTask } from "./doTask";
+import { init } from "z3-solver";
 
 const apply = (state: number[], button: number[]) => {
   const copy = [...state];
@@ -63,7 +64,63 @@ const getMinimalChanges = (
   return steps;
 };
 
-const solve = (data: string) => {
+async function solveLinearSystem(A, b) {
+  console.count("solving...");
+
+  const { Context } = await init();
+  const { Solver, Int } = new Context("main");
+
+  const solver = new Solver();
+
+  const numVars = A[0].length;
+  const x = Array.from({ length: numVars }, (_, i) => Int.const(`x${i}`));
+
+  for (const v of x) {
+    solver.add(v.ge(0));
+  }
+
+  // Add equations
+  for (let i = 0; i < A.length; i++) {
+    let expr = Int.val(0);
+
+    for (let j = 0; j < numVars; j++) {
+      if (A[i][j] !== 0) {
+        expr = expr.add(x[j].mul(A[i][j]));
+      }
+    }
+
+    solver.add(expr.eq(b[i]));
+  }
+
+  const result = await solver.check();
+
+  if (result !== "sat") {
+    console.log("No solution");
+    return null;
+  }
+
+  const model = solver.model();
+
+  const solution = x.map((v) => Number(model.get(v).toString()));
+
+  console.log("solution:", solution);
+
+  return solution;
+}
+
+const getLinearEquations = (
+  rows: { finalState: number[]; buttons: number[][] }[]
+) => {
+  return rows.reduce((acc, cur) => {
+    const { buttons, finalState } = cur;
+    const coefficients = finalState.map((_val, index) => {
+      return buttons.map((button) => (button.includes(index) ? 1 : 0));
+    });
+    return [...acc, [coefficients, finalState]];
+  }, []);
+};
+
+const solve = async (data: string) => {
   const rows = data.split("\n").map((row) => {
     const finalState = row
       .match(/\{(.+)\}/)?.[1]
@@ -77,13 +134,28 @@ const solve = (data: string) => {
     return { finalState, buttons };
   });
 
-  return rows.reduce((acc, { finalState, buttons }) => {
-    const initialState = finalState.map((e) => 0);
-    const min = getMinimalChanges(initialState, finalState, buttons);
-    return acc + min;
-  }, 0);
+  const equations = getLinearEquations(rows);
+
+  let s = 0;
+
+  for (let i = 0; i < equations.length; i++) {
+    const cur = equations[i];
+    const solved = await solveLinearSystem(cur[0], cur[1]);
+    const sum = solved?.reduce((acc, cur) => acc + cur, 0);
+    s += sum;
+  }
+
+  return s;
+
+  // return rows.reduce((acc, { finalState, buttons }) => {
+  //   const initialState = finalState.map((e) => 0);
+  //   const min = getMinimalChanges(initialState, finalState, buttons);
+  //   return acc + min;
+  // }, 0);
 };
 
-const wrongs = [];
+const wrongs = [21114];
+
+// 21114 -- too high
 
 doTask(10, solve, "\n\n", wrongs);

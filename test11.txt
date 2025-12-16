@@ -12,4 +12,4 @@ fff: ggg hhh
 ggg: out
 hhh: out
 
-8
+2

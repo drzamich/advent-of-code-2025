@@ -15,10 +15,12 @@
   "main": "day2_1.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "solve": "tsx day11_2.ts"
   },
   "dependencies": {
     "mathjs": "^15.1.0",
+    "tsx": "^4.21.0",
     "z3-solver": "^4.15.4"
   }
 }
